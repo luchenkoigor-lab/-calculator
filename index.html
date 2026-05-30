@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a1a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Калькулятор">
+  <meta name="description" content="Простий та зручний калькулятор">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Калькулятор</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: #1a1a1a;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: -apple-system, 'SF Pro Display', Helvetica, sans-serif;
+      overflow: hidden;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 420px;
+      padding: 0 0 20px;
+    }
+
+    .screen {
+      padding: 20px 28px 16px;
+      text-align: right;
+    }
+
+    .expr {
+      font-size: 20px;
+      color: #888;
+      min-height: 28px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 4px;
+    }
+
+    .display {
+      font-size: 72px;
+      font-weight: 300;
+      color: #fff;
+      line-height: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: -2px;
+    }
+
+    .display.small { font-size: 48px; }
+    .display.xsmall { font-size: 36px; }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding: 0 16px;
+    }
+
+    .btn {
+      height: 80px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 32px;
+      font-family: inherit;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: filter 0.1s;
+      user-select: none;
+    }
+
+    .btn:active { filter: brightness(1.3); transform: scale(0.95); }
+
+    .btn-gray { background: #a5a5a5; color: #1a1a1a; font-size: 20px; font-weight: 500; }
+    .btn-dark { background: #333333; color: #ffffff; }
+    .btn-orange { background: #ff9f0a; color: #ffffff; }
+
+    .btn-zero {
+      grid-column: span 2;
+      border-radius: 40px;
+      justify-content: flex-start;
+      padding-left: 28px;
+    }
+
+    @media (max-height: 700px) {
+      .btn { height: 65px; }
+      .display { font-size: 56px; }
+      .buttons { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="screen">
+      <div class="expr" id="expr"></div>
+      <div class="display" id="display">0</div>
+    </div>
+    <div class="buttons">
+      <button class="btn btn-gray" data-val="AC">AC</button>
+      <button class="btn btn-gray" data-val="+/-">+/-</button>
+      <button class="btn btn-gray" data-val="%">%</button>
+      <button class="btn btn-orange" data-val="÷">÷</button>
+
+      <button class="btn btn-dark" data-val="7">7</button>
+      <button class="btn btn-dark" data-val="8">8</button>
+      <button class="btn btn-dark" data-val="9">9</button>
+      <button class="btn btn-orange" data-val="×">×</button>
+
+      <button class="btn btn-dark" data-val="4">4</button>
+      <button class="btn btn-dark" data-val="5">5</button>
+      <button class="btn btn-dark" data-val="6">6</button>
+      <button class="btn btn-orange" data-val="−">−</button>
+
+      <button class="btn btn-dark" data-val="1">1</button>
+      <button class="btn btn-dark" data-val="2">2</button>
+      <button class="btn btn-dark" data-val="3">3</button>
+      <button class="btn btn-orange" data-val="+">+</button>
+
+      <button class="btn btn-dark btn-zero" data-val="0">0</button>
+      <button class="btn btn-dark" data-val=".">.</button>
+      <button class="btn btn-orange" data-val="=">=</button>
+    </div>
+  </div>
+
+  <script>
+    let current = "", previous = "", operator = "", justCalc = false;
+
+    function isOp(v) { return ["÷","×","−","+"].includes(v); }
+
+    function updateDisplay() {
+      const d = document.getElementById("display");
+      const e = document.getElementById("expr");
+      const val = current || (previous || "0");
+      d.textContent = val;
+      d.className = "display";
+      if (val.length > 9) d.classList.add("xsmall");
+      else if (val.length > 6) d.classList.add("small");
+      if (previous && operator && !current) {
+        e.textContent = previous + " " + operator;
+      } else if (!previous && !current) {
+        e.textContent = "";
+      }
+    }
+
+    function handleBtn(val) {
+      if (val === "AC") {
+        current = ""; previous = ""; operator = ""; justCalc = false;
+        document.getElementById("expr").textContent = "";
+      } else if (val === "+/-") {
+        if (current) current = String(parseFloat(current) * -1);
+      } else if (val === "%") {
+        if (current) current = String(parseFloat(current) / 100);
+      } else if (val === "=") {
+        if (previous && operator && current) {
+          const a = parseFloat(previous), b = parseFloat(current);
+          let r;
+          if (operator === "+") r = a + b;
+          else if (operator === "−") r = a - b;
+          else if (operator === "×") r = a * b;
+          else if (operator === "÷") r = b !== 0 ? a / b : "Помилка";
+          document.getElementById("expr").textContent = previous + " " + operator + " " + current + " =";
+          current = typeof r === "number" ? String(parseFloat(r.toFixed(10))) : r;
+          previous = ""; operator = ""; justCalc = true;
+        }
+      } else if (isOp(val)) {
+        if (current) { previous = current; current = ""; }
+        operator = val; justCalc = false;
+      } else {
+        if (justCalc) { current = ""; justCalc = false; }
+        if (val === "." && current.includes(".")) return;
+        if (current.replace("-","").length >= 9) return;
+        current += val;
+      }
+      updateDisplay();
+    }
+
+    document.querySelectorAll(".btn").forEach(btn => {
+      btn.addEventListener("click", () => handleBtn(btn.dataset.val));
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
